@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#090d14" />
+  <title>DIY Ball-Rolling Mechanism — Physics Contraption Sandbox</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- Top Tech Command Bar -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-emblem" aria-hidden="true">◈</div>
+        <div class="brand-text">
+          <h1>DIY Ball-Rolling Mechanism</h1>
+          <span class="brand-sub">EARTH GRAVITY SANDBOX · 9.81 m/s²</span>
+        </div>
+      </div>
+
+      <!-- Primary Simulation Controls -->
+      <div class="transport">
+        <button id="btn-play" class="btn btn-play" title="Run / Edit Simulation (Space)">
+          <span class="btn-icon" id="play-icon">▶</span>
+          <span id="play-label">RUN</span>
+          <kbd>Space</kbd>
+        </button>
+        <button id="btn-reset" class="btn btn-secondary" title="Reset to Blueprint (R)" disabled>
+          <span>↺</span> <span class="btn-text-label">Reset</span>
+        </button>
+        <button id="btn-slowmo" class="btn btn-toggle" title="Toggle 0.4x Slow Motion">
+          <span>◎</span> <span class="btn-text-label">Slow-Mo</span>
+        </button>
+      </div>
+
+      <!-- Build Tools & Utilities -->
+      <div class="toolbar-actions">
+        <button id="btn-wire-tool" class="btn btn-tool-wire" title="Wire Tool: Connect Buttons to Powered Devices (W)">
+          <span>⚡</span> <span class="btn-text-label">Wire</span> <kbd>W</kbd>
+        </button>
+        <button id="btn-rope-tool" class="btn btn-tool-rope" title="Rope Tool: Tether Balls, Crates, or Anchors (T)">
+          <span>➰</span> <span class="btn-text-label">Rope</span> <kbd>T</kbd>
+        </button>
+
+        <div class="divider-v"></div>
+
+        <button id="btn-undo" class="btn btn-icon-only" title="Undo (Ctrl+Z)" aria-label="Undo">↶</button>
+        <button id="btn-redo" class="btn btn-icon-only" title="Redo (Ctrl+Y)" aria-label="Redo">↷</button>
+        <button id="btn-grid" class="btn btn-toggle active" title="Snap to Grid (G)"># <span class="btn-text-label">Grid</span></button>
+
+        <div class="sound-picker" title="Audio Style (M to Mute/Unmute)">
+          <span class="sound-icon" id="sound-icon" aria-hidden="true">🔊</span>
+          <select id="select-sound" class="sound-select" aria-label="Sound Style">
+            <option value="metal">Tech Metal</option>
+            <option value="crisp">Crisp</option>
+            <option value="heavy">Heavy</option>
+            <option value="soft">Soft</option>
+            <option value="mute">Mute</option>
+          </select>
+        </div>
+
+        <button id="btn-save-modal" class="btn btn-secondary" title="Save / Load Blueprints">💾 <span class="btn-text-label">Save</span></button>
+        <button id="btn-clear" class="btn btn-danger" title="Clear Canvas">✕ <span class="btn-text-label">Clear</span></button>
+      </div>
+    </header>
+
+    <!-- Main Workspace Area -->
+    <div class="workspace">
+      <!-- Left / Mobile-Bottom Metallic Parts Dock -->
+      <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+          <div class="sidebar-title-group">
+            <h2>COMPONENTS</h2>
+            <span class="mode-pill" id="mode-pill">BUILD</span>
+          </div>
+          <button id="btn-toggle-dock" class="dock-toggle-btn" title="Collapse / Expand Parts Dock" aria-label="Toggle Parts Dock">▾</button>
+        </div>
+
+        <div class="palette-scroll" id="palette-list">
+          <!-- Populated dynamically from js/parts.js -->
+        </div>
+      </aside>
+
+      <!-- Canvas Stage -->
+      <main class="stage-wrap" id="stage-wrap">
+        <canvas id="game-canvas"></canvas>
+
+        <!-- Empty Sandbox Welcome Overlay (auto-hides once first part is added) -->
+        <div id="empty-hint" class="empty-hint">
+          <div class="empty-icon">◈</div>
+          <h2>BUILD YOUR OWN MECHANISM</h2>
+          <p>Drag steel balls, rails, conveyors, switches, and ropes from the dock to engineer your contraption.</p>
+          <div class="empty-pills">
+            <span>⚡ Wire Buttons → Conveyors / Thrusters / Magnets</span>
+            <span>➰ Rope Balls &amp; Anchors Together</span>
+            <span>▭ Drag Empty Space to Box-Select Group</span>
+          </div>
+        </div>
+
+        <!-- Goal Reached Banner -->
+        <div id="celebration-banner" class="celebration-banner hidden">
+          <span class="flag-dot"></span>
+          <span>CHECKPOINT CLEARED — GOAL REACHED!</span>
+        </div>
+
+        <!-- Active Tool Hint Pill -->
+        <div id="place-hint" class="place-hint hidden">
+          Click canvas to place · Right-click or <kbd>Esc</kbd> to cancel
+        </div>
+
+        <!-- Bottom-Right Zoom & Pan HUD -->
+        <div class="zoom-hud" aria-label="Canvas Navigation Controls">
+          <button id="btn-pan-mode" class="zoom-btn" title="Pan Mode (or Right-Drag / Two-Finger Drag)">✋</button>
+          <button id="btn-zoom-out" class="zoom-btn" title="Zoom Out">−</button>
+          <button id="btn-zoom-reset" class="zoom-label" title="Reset View (100%)">100%</button>
+          <button id="btn-zoom-in" class="zoom-btn" title="Zoom In">+</button>
+        </div>
+
+        <!-- Bottom Floating Inspector -->
+        <div id="inspector" class="inspector hidden">
+          <div class="inspector-title">
+            <span id="insp-name">PART</span>
+          </div>
+          <div class="inspector-controls" id="insp-controls"></div>
+          <div class="inspector-actions">
+            <button id="insp-dup" class="btn btn-small" title="Duplicate (D)">⧉ Copy</button>
+            <button id="insp-del" class="btn btn-small btn-danger" title="Delete (Del)">✕ Delete</button>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Save / Load Modal -->
+  <div id="save-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="save-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="save-modal-title">💾 BLUEPRINT STORAGE</h3>
+        <button id="btn-close-modal" class="btn btn-icon-only" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="save-new-row">
+          <input id="save-name-input" type="text" placeholder="Name your contraption..." maxlength="36" />
+          <button id="btn-save-slot" class="btn btn-play">Save Blueprint</button>
+        </div>
+        <div class="saved-slots" id="saved-slots"></div>
+        <div class="io-row">
+          <button id="btn-export-json" class="btn btn-secondary">⬇ Export JSON</button>
+          <label class="btn btn-secondary file-btn">
+            ⬆ Import JSON
+            <input id="input-import-json" type="file" accept=".json" hidden />
+          </label>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="lib/matter.min.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/parts.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
